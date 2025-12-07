@@ -3,6 +3,7 @@ import 'package:bloc_colb/blocs/client_events.dart';
 import 'package:bloc_colb/blocs/client_state.dart';
 import 'package:bloc_colb/models/client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 void main() {
   runApp(const MyApp());
@@ -39,12 +40,12 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     bloc = ClientBloc();
-    bloc.inputClient.add(LoadClientsEvent());
+    bloc.add(LoadClientsEvent());
   }
 
   @override
   void dispose() {
-    bloc.inputClient.close();
+    bloc.close();
     super.dispose();
   }
 
@@ -56,20 +57,18 @@ class _MyHomePageState extends State<MyHomePage> {
 
         title: Text(widget.title),
       ),
-      body: StreamBuilder<ClientState>(
-        stream: bloc.stream,
-        builder: (context, snapshot) {
-          final clientList = snapshot.data?.clients ?? [];
-          if (snapshot.hasError) {
-            return Text('Error: ${snapshot.error}');
-          } else if (!snapshot.hasData) {
-            return const Text('Loading...');
-          } else {
+      body: BlocBuilder<ClientBloc, ClientState>(
+        bloc: bloc,
+        builder: (context, state) {
+          if(state is ClientInitialState){
+            return const Center(child: CircularProgressIndicator());
+          } 
+          else  if (state is ClientSuccessState) {
             return ListView.separated(
               shrinkWrap: true,
-              itemCount: clientList.length,
+              itemCount: state.clients.length,
               itemBuilder: (context, index) {
-                final client = clientList[index];
+                final client = state.clients[index];
                 return Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: Row(
@@ -79,7 +78,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       IconButton(
                         icon: const Icon(Icons.delete),
                         onPressed: () {
-                          bloc.inputClient.add(RemoveClientEvent(client: client));
+                          bloc.add(RemoveClientEvent(client: client));
                         },
                       ),
                     ],
@@ -91,11 +90,14 @@ class _MyHomePageState extends State<MyHomePage> {
               },
             );
           }
+          else {
+            return const Center(child: Text('Error'));
+          }
         },
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          bloc.inputClient.add(AddClientEvent(client: Client(nome: 'Ainara')));
+          bloc.add(AddClientEvent(client: Client(nome: 'Ainara')));
         },
         tooltip: 'Increment',
         child: const Icon(Icons.add),
